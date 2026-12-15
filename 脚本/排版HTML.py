@@ -11,6 +11,7 @@ import re
 BASE = Path(__file__).resolve().parent.parent
 SRC = BASE / "原神7.2_B站玩家社区观察报告.md"
 DST = BASE / "原神7.2_B站玩家社区观察报告.html"
+INDEX = BASE / "index.html"
 
 RAW = SRC.read_text(encoding="utf8")
 LINES = RAW.splitlines()
@@ -600,4 +601,5 @@ HTML = f"""<!DOCTYPE html>
 """
 
 DST.write_text(HTML, encoding="utf8")
-print(f"written {DST} {len(HTML)} chars, table-shells={HTML.count('table-shell')}, toc-links={HTML.count('data-target')}")
+INDEX.write_text(HTML, encoding="utf8")
+print(f"written {DST} and {INDEX} {len(HTML)} chars, table-shells={HTML.count('table-shell')}, toc-links={HTML.count('data-target')}")

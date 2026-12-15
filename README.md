@@ -4,6 +4,7 @@
 
 ## 阅读方式
 
+- 在线浏览（GitHub Pages）：https://chenergou847.github.io/genshin-7.2-bilibili-community-report/
 - [HTML 排版版](原神7.2_B站玩家社区观察报告.html)：适合浏览器直接阅读，含目录导航、阅读进度条与打印 / PDF 样式，单文件离线可用。
 - [Markdown 原文](原神7.2_B站玩家社区观察报告.md)：便于检索、引用与二次排版。
 
