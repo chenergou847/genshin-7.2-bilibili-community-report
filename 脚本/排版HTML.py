@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """把 Markdown 报告排成 Claude 风格的独立 HTML。
-只读 ds产出/原神7.2_B站玩家社区观察报告.md，写同目录同名 .html。
+只读同目录的 原神7.2_B站玩家社区观察报告.md，写同名 .html 与 index.html。
 """
 from pathlib import Path
 from html import escape
@@ -44,6 +44,7 @@ def inline(text: str) -> str:
 
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", take_link, s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     for token, html in tokens:
         s = s.replace(token, html)
     return s
@@ -55,6 +56,8 @@ def is_block_start(line: str) -> bool:
         or line.startswith("#")
         or line.startswith("|")
         or line.startswith("- ")
+        or line.strip() == "---"
+        or bool(re.match(r"^\d+\.\s", line))
     )
 
 
@@ -108,10 +111,10 @@ def parse_report():
     title = LINES[0][2:].strip()
     i = 1
     meta = []
-    while i < len(LINES) and not LINES[i].startswith("## "):
+    while i < len(LINES) and not LINES[i].startswith("## ") and LINES[i].strip() != "---":
         line = LINES[i].rstrip()
         if line.strip():
-            m = re.match(r"^\*\*(.+?)\*\*[　\s]+(.+)$", line)
+            m = re.match(r"^- \*\*(.+?)\*\*：(.+)$", line) or re.match(r"^\*\*(.+?)\*\*[　\s]+(.+)$", line)
             assert m, line
             meta.append((m.group(1).strip(), m.group(2).strip()))
         i += 1
@@ -133,6 +136,9 @@ def parse_report():
             sid = f"s{sec_no}"
             toc.append(("h2", sid, text))
             body.append(f'<h2 id="{sid}">{inline(text)}<a class="anchor" href="#{sid}" aria-label="本节链接">#</a></h2>')
+            i += 1
+            continue
+        if line.strip() == "---":
             i += 1
             continue
         if line.startswith("### "):
@@ -161,24 +167,22 @@ def parse_report():
                 i += 1
             body.append('<ul class="report-list">' + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ul>")
             continue
-        # 段落：连续普通行
-        paras = []
-        while i < len(LINES) and LINES[i].strip() and not is_block_start(LINES[i]):
-            paras.append(LINES[i].rstrip())
-            i += 1
-        raw = ""
-        for j, p in enumerate(paras):
-            hard = p.endswith("  ")
-            p = p.strip()
-            if j:
-                raw += "<br>" if prev_hard else ""
-            raw += p
-            prev_hard = hard
-        # 行内的 <br> 是受控标记；先切出来逐段 inline
-        parts = raw.split("<br>")
-        html = "<br>".join(inline(p) for p in parts)
-        cls = ' class="lead-para"' if paras and paras[0].startswith("**") else ""
-        body.append(f"<p{cls}>{html}</p>")
+        if re.match(r"^\d+\.\s", line):
+            items = []
+            while i < len(LINES) and (re.match(r"^\d+\.\s", LINES[i]) or (items and LINES[i].strip() and not is_block_start(LINES[i]))):
+                m = re.match(r"^\d+\.\s+(.*)$", LINES[i])
+                if m:
+                    items.append(m.group(1).strip())
+                else:
+                    items[-1] += LINES[i].strip()
+                i += 1
+            body.append('<ol class="report-list report-ol">' + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ol>")
+            continue
+        # 段落：每行独立成段（新报告无跨行硬换行）
+        raw = line.strip()
+        cls = ' class="lead-para"' if raw.startswith("**") else ""
+        body.append(f"<p{cls}>{inline(raw)}</p>")
+        i += 1
 
     return title, meta, toc, "\n".join(body)
 
@@ -191,22 +195,24 @@ def hero_title(title: str) -> str:
 
 
 TITLE, META, TOC, BODY = parse_report()
-assert sum(1 for t, _, _ in TOC if t == "h3") == 24
+assert sum(1 for t, _, _ in TOC if t == "h3") == 28
+assert sum(1 for t, _, _ in TOC if t == "h2") == 11
 assert TITLE == "《原神》7.2 版本 B 站玩家社区观察报告"
 assert "<strong>" in BODY and "**" not in BODY
+assert "<code>" in BODY
 
 META_HTML = "".join(
-    f'<div class="meta-item"><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>' for k, v in META
+    f'<div class="meta-item"><dt>{escape(k)}</dt><dd>{inline(v)}</dd></div>' for k, v in META
 )
 TOC_HTML = "".join(
     f'<a class="toc-{lvl}" href="#{sid}" data-target="{sid}">{escape(text)}</a>' for lvl, sid, text in TOC
 )
 KPI_HTML = """
 <div class="kpi-grid" aria-label="核心样本数字">
-  <div class="kpi"><span class="kpi-num">4,226</span><span class="kpi-label">一级评论</span><span class="kpi-note">3,838 个匿名账号</span></div>
-  <div class="kpi"><span class="kpi-num">103</span><span class="kpi-label">投稿样本</span><span class="kpi-note">100 条含合格评论</span></div>
-  <div class="kpi"><span class="kpi-num">16</span><span class="kpi-label">核实物料</span><span class="kpi-note">11 视频 · 1 专栏 · 4 动态</span></div>
-  <div class="kpi"><span class="kpi-num">26,703</span><span class="kpi-label">可见弹幕</span><span class="kpi-note">91 条视频</span></div>
+  <div class="kpi"><span class="kpi-num">5,703</span><span class="kpi-label">样本一级评论</span><span class="kpi-note">5,038 个匿名账号</span></div>
+  <div class="kpi"><span class="kpi-num">119</span><span class="kpi-label">投稿样本</span><span class="kpi-note">122 条来源记录</span></div>
+  <div class="kpi"><span class="kpi-num">15</span><span class="kpi-label">官号物料</span><span class="kpi-note">10 视频 · 5 图文</span></div>
+  <div class="kpi"><span class="kpi-num">5,809</span><span class="kpi-label">明细行</span><span class="kpi-note">4,924 条有明细评论</span></div>
 </div>
 """
 
@@ -323,7 +329,7 @@ a:hover{color:var(--accent-deep)}
 .title-kicker{display:block;font-size:clamp(22px,2.15vw,31px);font-weight:500;letter-spacing:.02em;color:#56514a;margin-bottom:8px}
 .title-main{display:block;font-size:clamp(38px,4.5vw,62px);font-weight:600;letter-spacing:-.035em}
 .hero-deck{max-width:730px;margin:20px 0 0;font-size:15px;line-height:1.85;color:var(--muted);letter-spacing:.02em}
-.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:28px 0 0}
+.meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:28px 0 0}
 .meta-item{padding:15px 16px 14px;border:1px solid rgba(31,30,28,.08);border-radius:15px;background:rgba(255,253,248,.68)}
 .meta-item dt{font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--accent-deep);margin-bottom:7px}
 .meta-item dd{margin:0;font-size:12.7px;line-height:1.72;color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -357,6 +363,7 @@ h2:hover .anchor,h3:hover .anchor,.anchor:focus{opacity:.65}
 .report h2 + p{font-size:17px;line-height:1.95;color:#322f2b}
 .report h3 + p{font-size:16px}
 .report strong{font-weight:680;color:var(--ink)}
+.report code,.meta-item code,.report-list code{font-family:var(--font-mono);font-size:.86em;background:rgba(31,30,28,.06);border:1px solid rgba(31,30,28,.08);padding:.04em .38em;border-radius:5px;color:#5a4a3f;letter-spacing:0;white-space:nowrap}
 .report p.lead-para > strong:first-child{color:var(--accent-deep);font-weight:700}
 .report a{transition:background .16s,color .16s,border-color .16s}
 .report a.cite{
@@ -376,6 +383,9 @@ h2:hover .anchor,h3:hover .anchor,.anchor:focus{opacity:.65}
   letter-spacing:.01em;text-align:justify;
 }
 .report-list li::before{content:"";position:absolute;left:20px;top:23px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.report-ol{counter-reset:report-ol}
+.report-ol li{padding:14px 18px 14px 56px}
+.report-ol li::before{content:counter(report-ol);counter-increment:report-ol;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);box-shadow:none;color:var(--accent-deep);font:700 12.5px/26px var(--font-sans);text-align:center}
 .table-shell{
   position:relative;margin:20px 0 30px;border:1px solid rgba(31,30,28,.1);border-radius:16px;
   background:#fff;overflow-x:auto;box-shadow:0 8px 28px rgba(63,48,30,.045);
@@ -452,6 +462,8 @@ tbody td.row-head{font-weight:650;color:var(--ink)}
   .report h2 + p{font-size:16px}
   .report-list li{font-size:14.7px;padding:13px 15px 13px 40px}
   .report-list li::before{left:17px;top:22px}
+  .report-ol li{padding:13px 15px 13px 48px}
+  .report-ol li::before{left:13px;top:13px}
   .table-shell{margin:16px -4px 24px;border-radius:14px}
   table{font-size:12.4px}
   thead th,tbody td{padding:9px 11px}
@@ -468,7 +480,7 @@ tbody td.row-head{font-weight:650;color:var(--ink)}
   .layout{display:block;max-width:none;padding:0}
   .hero{border-radius:18px;box-shadow:none;padding:26px 30px;background:#fff!important;border-color:#d8d2c7;margin-bottom:18px}
   .title-main{font-size:32px}.title-kicker{font-size:19px}
-  .meta-grid{grid-template-columns:repeat(3,1fr)}
+  .meta-grid{grid-template-columns:repeat(2,1fr)}
   .kpi-grid{grid-template-columns:repeat(4,1fr)}
   .report{border:none;box-shadow:none;padding:6px 0 0;border-radius:0}
   .report h2{break-after:avoid;page-break-after:avoid}
@@ -540,7 +552,7 @@ HTML = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="《原神》7.2 版本 B 站玩家社区观察报告：基于 B 站公开评论、弹幕与官方物料互动数据的描述性社区观察。">
+<meta name="description" content="《原神》7.2 版本 B 站玩家社区观察报告：基于 B 站公开评论与官方物料互动数据的描述性社区观察，所有占比为样本内占比，不外推全站。">
 <meta name="color-scheme" content="light">
 <title>{escape(TITLE)}</title>
 <style>{CSS}</style>
@@ -579,7 +591,7 @@ HTML = f"""<!DOCTYPE html>
       <div class="hero-ornament" aria-hidden="true">{SPARK}</div>
       <div class="hero-eyebrow">Community Observation Report <span class="sep">/</span> 2026.12</div>
       <h1>{hero_title(TITLE)}</h1>
-      <p class="hero-deck">版本观察期 2026.11.04 — 12.15 · 以 B 站公开的一级评论、弹幕与官方物料互动计数，描述 7.2 版本的社区讨论、玩家评价与传播反馈。</p>
+      <p class="hero-deck">版本观察期 2026.11.04 — 12.15 · 以 B 站公开的一级评论与官方物料公开互动计数，描述 7.2 版本的社区讨论、玩家评价与传播反馈。所有占比均为样本内占比，不外推 B 站全体玩家。</p>
       <dl class="meta-grid">{META_HTML}</dl>
       {KPI_HTML}
     </header>
