@@ -195,8 +195,8 @@ def hero_title(title: str) -> str:
 
 
 TITLE, META, TOC, BODY = parse_report()
-assert sum(1 for t, _, _ in TOC if t == "h3") == 28
-assert sum(1 for t, _, _ in TOC if t == "h2") == 11
+assert sum(1 for t, _, _ in TOC if t == "h3") == 35
+assert sum(1 for t, _, _ in TOC if t == "h2") == 12
 assert TITLE == "《原神》7.2 版本 B 站玩家社区观察报告"
 assert "<strong>" in BODY and "**" not in BODY
 assert "<code>" in BODY
