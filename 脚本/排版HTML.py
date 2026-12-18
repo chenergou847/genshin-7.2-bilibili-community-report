@@ -552,7 +552,7 @@ HTML = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="《原神》7.2 版本 B 站玩家社区观察报告：基于 B 站公开评论与官方物料互动数据的描述性社区观察，所有占比为样本内占比，不外推全站。">
+<meta name="description" content="《原神》7.2 版本 B 站玩家社区观察报告：基于 B 站公开评论与官方物料互动数据的描述性社区观察。">
 <meta name="color-scheme" content="light">
 <title>{escape(TITLE)}</title>
 <style>{CSS}</style>
@@ -591,7 +591,7 @@ HTML = f"""<!DOCTYPE html>
       <div class="hero-ornament" aria-hidden="true">{SPARK}</div>
       <div class="hero-eyebrow">Community Observation Report <span class="sep">/</span> 2026.12</div>
       <h1>{hero_title(TITLE)}</h1>
-      <p class="hero-deck">版本观察期 2026.11.04 — 12.15 · 以 B 站公开的一级评论与官方物料公开互动计数，描述 7.2 版本的社区讨论、玩家评价与传播反馈。所有占比均为样本内占比，不外推 B 站全体玩家。</p>
+      <p class="hero-deck">版本观察期 2026.11.04 — 12.15 · 以 B 站公开的一级评论与官方物料公开互动计数，描述 7.2 版本的社区讨论、玩家评价与传播反馈。</p>
       <dl class="meta-grid">{META_HTML}</dl>
       {KPI_HTML}
     </header>
@@ -599,7 +599,7 @@ HTML = f"""<!DOCTYPE html>
     <article class="report" id="report">
 {BODY}
       <footer class="report-footer">
-        <div><strong>《原神》7.2 版本 B 站玩家社区观察报告</strong><br>描述性社区观察 · 仅基于 B 站公开内容 · 样本比例不外推全站</div>
+        <div><strong>《原神》7.2 版本 B 站玩家社区观察报告</strong><br>描述性社区观察 · 基于 B 站公开内容</div>
         <div>采集日 2026.12.15 · 北京时间</div>
       </footer>
     </article>
